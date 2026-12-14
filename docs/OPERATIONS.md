@@ -4,6 +4,7 @@
 
 ```bash
 PYTHONPATH=. python3 tests/check_portfolio_snapshot.py
+PYTHONPATH=. python3 tests/check_controls.py
 ```
 
 ## Docker run
@@ -14,7 +15,20 @@ LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) docker compose build
 LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) docker compose run --rm fund-manager
 ```
 
-The current container runs the verification check. It does not run a server or scheduler.
+The current container runs the deterministic snapshot and controls verification checks. It does not yet run a LangGraph worker, MCP server, or scheduler.
+
+## Environment and IBKR configuration
+
+- Copy `.env.example` to `.env` (gitignored) before configuring local Phase 1–3 integrations.
+- Follow [IBKR_SETUP.md](IBKR_SETUP.md) to configure IB Gateway in **Paper Trading (`127.0.0.1:4002`) + Read-Only** mode first. Live IBKR order submission (`4001`) remains disabled until paper soak testing and explicit unlock criteria are met.
+
+## Phased rollout
+
+1. **Phase 0 (Current):** Charter alignment, `docs/TEAM_ROSTER.md`, `docs/IBKR_SETUP.md`, `pyproject.toml`, `.env.example`, and deterministic check suite.
+2. **Phase 1:** LangGraph committee `StateGraph` + SQLite checkpointer + `src/controls.py` gate + `interrupt()` tests with mocked data.
+3. **Phase 2:** Read-only connectors for News/Market APIs, IBKR Paper (`readonly=True`), and `AI_Finance_automation` exports/ERPNext read-only.
+4. **Phase 3:** `llm-fund-manager` MCP server + signed webhook connected to the dedicated Finance Hermes Bot on Telegram.
+5. **Phase 4:** IBKR Paper order execution with idempotent `client_order_id` audit trail, followed by explicit gating review before any live IBKR unlock.
 
 ## Private data
 
@@ -24,32 +38,32 @@ Keep these outside Git and outside the image:
 - `data/`
 - `reports/`
 - `.env` and provider credentials
-- downloaded statements and exported account data
+- downloaded statements, exported account data, and SQLite checkpoints/ledgers
 
 The Compose bind mounts are explicit. Do not replace them with broad host mounts.
 
 ## Backup
 
-Docker images and Git are not financial-data backups. Maintain encrypted, versioned backups of private records and document the backup date. Keep at least one copy off the primary computer. Back up source metadata and report provenance, not only derived totals.
+Docker images and Git are not financial-data backups. Maintain encrypted, versioned backups of private records (`PLANNING.md`, `data/`, `reports/`, SQLite audit logs) and document the backup date. Keep at least one copy off the primary computer.
 
 ## Recovery
 
 1. Install Docker and Git on a replacement computer.
 2. Clone the repository at the required commit.
-3. Restore `PLANNING.md`, `data/`, `reports/`, and any secret-store entries from encrypted backup.
+3. Restore `PLANNING.md`, `data/`, `reports/`, and any secret-store entries (`.env`) from encrypted backup.
 4. Create `data/` and `reports/` with appropriate ownership.
-5. Build the image and run the container check.
-6. Compare a restored report or checksum with the last verified backup.
-7. Re-authenticate external integrations manually; never restore credentials into Git.
+5. Build the image and run the container checks.
+6. Compare a restored report or SQLite checksum with the last verified backup.
+7. Re-authenticate external integrations (IB Gateway 2FA, Telegram/Hermes bot token, API keys) manually; never restore credentials into Git.
 
 ## Change control
 
-Before a release or import change, inspect `git status`, the full diff, staged diff, and recent history. Run the native check, Docker check, compileall, and whitespace validation. Never claim a check passed unless it ran.
+Before a release or integration change, inspect `git status`, the full diff, staged diff, and recent history. Run the native checks, Docker check (when Docker is available), `compileall`, and whitespace validation (`git diff --check`). Never claim a check passed unless it ran.
 
 ## Incident handling
 
-If a source import is malformed, stale, duplicated, or ambiguous: stop the import, preserve the failure, record the source and error, and do not substitute zero. If credentials or account identifiers may have leaked, revoke or rotate them, remove the exposure from future reports, and record the incident privately.
+If an upstream export, news feed, or IBKR read is malformed, stale, or ambiguous: stop the run, preserve the failure, record the source and error, and do not substitute zero or submit orders. If credentials, webhook secrets, or account identifiers may have leaked, revoke or rotate them immediately, disable active connections, remove the exposure from future outputs, and record the incident privately.
 
 ## External systems
 
-Drive and ERPNext are read-only during the current milestone. Any future write requires an explicit user request, narrow scope, dry-run or preview where possible, and a recorded result. Broker order submission remains out of scope.
+`AI_Finance_automation` (Drive and ERPNext writes) remains decoupled and read-only from `llm-fund-manager`'s perspective. Any IBKR order submission requires explicit per-proposal human approval (`human_approved=True`) after passing `src/controls.py`, starting strictly with IBKR Paper Trading.

@@ -1,6 +1,6 @@
 # Job 017 — Deterministic paper-trading controls
 
-Status: designed and independently audited (Taskboard job #17, 3/3 tasks APPROVED). Not yet integrated into `src/`.
+Status: implemented and verified in `src/controls.py` with `tests/check_controls.py` (originally designed and audited in Taskboard job #17, 3/3 tasks APPROVED). Paper-execution adapter, state store, compliance implementation, and broker wiring remain unimplemented.
 
 ## Why this exists
 
@@ -67,8 +67,8 @@ A passing check output alone did not decide any of these; the auditor traced the
 
 ## Not done
 
-No `src/` module, no state store, no compliance implementation, no LangGraph wiring, no broker or execution adapter, no deployment. The functions exist only as audited contracts at this point.
+No state store, no compliance implementation, no LangGraph wiring, no paper-execution adapter, no broker adapter, no deployment. Only the three pure control functions (`src/controls.py`) and their synthetic check (`tests/check_controls.py`) exist at this point.
 
 ## Next step
 
-Land the three functions as `src/controls.py` with `tests/check_controls.py`, then wire them behind the paper-execution adapter.
+Wire `src/controls.py` as the mandatory deterministic risk/compliance gate node inside the LangGraph committee (`docs/TEAM_ROSTER.md`, `docs/ARCHITECTURE.md`) ahead of `interrupt()` human approval and the IBKR paper-execution adapter.

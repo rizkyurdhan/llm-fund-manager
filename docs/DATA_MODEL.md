@@ -1,10 +1,10 @@
 # Data Model
 
-The model preserves evidence, provenance, and auditability rather than overwriting observations. Names below describe the target model; today only the `Holding` dataclass in `src/portfolio_snapshot.py` and the pure validation dicts in `src/controls.py` exist in code.
+The model preserves evidence, provenance, and auditability rather than overwriting observations. In code today, Phase 0 provides `Holding` (`src/portfolio_snapshot.py`) and pure validation dicts (`src/controls.py`), and Phase 1 implements JSON-serializable `TypedDict` state & brief schemas (`src/schemas.py`) plus synthetic offline fixtures (`src/fixtures.py`) persisted across `interrupt()` pauses via LangGraph `SqliteSaver` (`langgraph-checkpoint-sqlite`). Persistent SQLite ledger/registry tables beyond LangGraph checkpointing and live upstream connectors remain **Proposed**.
 
 ## Core entities
 
-### Source *(Proposed)*
+### Source *(Proposed — Phase 2/4 SQLite ledger)*
 - `source_id`: stable internal identifier.
 - `kind`: statement, spreadsheet, receipt, ERPNext export, `AI_Finance_automation` snapshot, IBKR report, SEC filing, news article, or macro series.
 - `provider`: source system name.
@@ -39,22 +39,21 @@ A ticker is not an identity. The account, owner, product, and source row remain 
 - `policy_id`, effective date, author, risk limits (`max_position`, `max_gross`, `min_cash`), approval status.
 - `decision_id`, `report_id` / `proposal_id`, reviewer, decision, authorization channel (`telegram_hermes`, `cli`), authorization timestamp, and scope.
 
-### Market & News Evidence *(Proposed)*
+### Market & News Evidence *(`EvidenceItem` & `ClaimCitation` in `src/schemas.py`; live ingestion & SQLite ledger Proposed)*
 - `evidence_id`, `source_id`, `ticker` (nullable for macro), `category` (`news`, `filing`, `macro`, `fx`, `quote`).
-- `title`, `url`, `published_at`, `fetched_at`, `summary_hash`, `raw_excerpt`.
-- Treated strictly as untrusted input for research agents; every claim in an agent brief must link back to `evidence_id`.
+- `title`, `url`, `published_at`, `fetched_at`, `summary_hash`, `raw_excerpt`, `status` (`ok`, `partial`, `failed`).
+- Treated strictly as untrusted input for research agents; `validate_citations` (`src/llm.py`) enforces that every cited `evidence_id` resolves to an `"ok"` item with exact `url` match and non-empty `published_at`.
 
-### Committee Run & Proposal *(Proposed)*
-- `run_id`, `thread_id` (LangGraph SQLite checkpointer thread), `started_at`, `completed_at`.
-- `mode` (`advisory`, `paper`, `live`), `status` (`running`, `risk_rejected`, `compliance_rejected`, `awaiting_human_approval`, `approved`, `rejected`, `failed`).
-- `agent_briefs`: structured per-role outputs (Household CFO, Macro & News, Fundamental, Skeptic, Portfolio Manager) and `evidence_ids` cited.
-- `proposal_payload`: structured `{"cash": ..., "positions": ...}` or `No Action` plus `risk_result` and `compliance_result` from `src/controls.py`.
-- `human_approved` (strict boolean or null while pending), `decided_by`, `decided_at`.
+### Committee Run & Proposal *(`FundState` & `Proposal` in `src/schemas.py` with `SqliteSaver` checkpoints; SQLite ledger tables Proposed)*
+- `run_id`, `thread_id` (LangGraph SQLite checkpointer thread), `workflow_mode` (`minimal`, `committee`).
+- `status` (`running`, `no_action`, `risk_rejected`, `compliance_rejected`, `awaiting_human_approval`, `approved`, `rejected`, `executed_paper`, `blocked_kill_switch`, `failed`) and `route`.
+- Agent outputs: `cfo_brief` (`HouseholdCFOBrief`), `macro_brief` (`MacroNewsBrief`), `fundamental_brief` (`FundamentalBrief`), `skeptic_review` (`SkepticReview`), `proposal` (`Proposal` with `action="propose"|"no_action"`, `cash`, `positions`, `order_intents`, `citations`, `evidence_ids`), `decision_memo`.
+- Deterministic gate & approval: `risk_result` (`RiskCheckResult`), `compliance_result` (`ComplianceCheckResult`), `risk_passed`, `compliance_passed`, `human_approved` (strict boolean), `approval_metadata`.
+- Append-only state logs: `errors`, `audit_log`.
 
-### Execution Record *(Proposed)*
-- `execution_id`, `proposal_id`, `decision_id`, `client_order_id` (idempotency key).
-- `account_mode` (`ibkr_paper`, `ibkr_live`), `broker_order_id`, `instrument_id`, `side`, `quantity`, `order_type`, `limit_price`.
-- `status` (`submitted`, `filled`, `cancelled`, `rejected`, `failed`), `filled_qty`, `avg_fill_price`, `submitted_at`, `updated_at`.
+### Execution Record *(`PaperExecutionResult` in `src/schemas.py` / `src/paper_executor.py` stub; IBKR `ib_async` & SQLite ledger Proposed)*
+- Phase 1 stub output: `executed`, `status` (`filled_paper`, `rejected`, `blocked_kill_switch`, `skipped_no_action`, `skipped_not_approved`), `orders` (with deterministic `client_order_id`, `broker_order_id="PAPER-..."`, `account_mode="paper"`, `account_type="cash"`, `order_type="LMT"`, `quantity`, `limit_price`, `notional_usd`), `total_notional_usd`, `errors`, `executed_at`.
+- Target Phase 4 broker ledger fields: `execution_id`, `proposal_id`, `decision_id`, `client_order_id` (idempotency key), `account_mode` (`ibkr_paper`, `ibkr_live`), `broker_order_id`, `instrument_id`, `side`, `quantity`, `order_type`, `limit_price`, `status` (`submitted`, `filled`, `cancelled`, `rejected`, `failed`), `filled_qty`, `avg_fill_price`, `submitted_at`, `updated_at`.
 
 ## Invariants
 

@@ -2,9 +2,22 @@
 
 ## Local run
 
+Zero-dependency baseline & Phase 1 guard checks (bare `python3`):
+
 ```bash
 PYTHONPATH=. python3 tests/check_portfolio_snapshot.py
 PYTHONPATH=. python3 tests/check_controls.py
+PYTHONPATH=. python3 tests/check_phase1_guards.py
+python3 -m compileall -q src tests
+```
+
+Phase 1 LangGraph checks (optional `[agents]` dependencies in a local `.venv/`):
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[agents]"
+PYTHONPATH=. .venv/bin/python tests/check_phase1_minimal.py
+PYTHONPATH=. .venv/bin/python tests/check_phase1_committee.py
 ```
 
 ## Docker run
@@ -24,11 +37,11 @@ The current container runs the deterministic snapshot and controls verification 
 
 ## Phased rollout
 
-1. **Phase 0 (Current):** Charter alignment, `docs/TEAM_ROSTER.md`, `docs/IBKR_SETUP.md`, `pyproject.toml`, `.env.example`, and deterministic check suite.
-2. **Phase 1:** LangGraph committee `StateGraph` + SQLite checkpointer + `src/controls.py` gate + `interrupt()` tests with mocked data.
-3. **Phase 2:** Read-only connectors for News/Market APIs, IBKR Paper (`readonly=True`), and `AI_Finance_automation` exports/ERPNext read-only.
-4. **Phase 3:** `llm-fund-manager` MCP server + signed webhook connected to the dedicated Finance Hermes Bot on Telegram.
-5. **Phase 4:** IBKR Paper order execution with idempotent `client_order_id` audit trail, followed by explicit gating review before any live IBKR unlock.
+1. **Phase 0 (Complete):** Charter alignment, `docs/TEAM_ROSTER.md`, `docs/IBKR_SETUP.md`, `pyproject.toml`, `.env.example`, and deterministic baseline check suite.
+2. **Phase 1 (Complete on Mocked Data):** Minimal vertical slice (`src/graph_minimal.py`) and 5-agent committee (`src/agents.py`, `src/graph_committee.py`) `StateGraph` workflows + `SqliteSaver` checkpointer + `src/controls.py` & `src/compliance.py` gate (`src/graph_nodes.py`) + `interrupt()` pause/resume + `src/paper_executor.py` stub on synthetic fixtures (`src/fixtures.py`) with pluggable `LLMClient` (`src/llm.py`).
+3. **Phase 2 (Proposed):** Read-only connectors for News/Market APIs, IBKR Paper (`readonly=True`), `AI_Finance_automation` exports/ERPNext read-only, and live LLM provider adapter wiring.
+4. **Phase 3 (Proposed):** `llm-fund-manager` MCP server + signed webhook connected to the dedicated Finance Hermes Bot on Telegram.
+5. **Phase 4 (Proposed):** IBKR Paper order execution with idempotent `client_order_id` and persistent SQLite audit ledger, followed by explicit gating review before any live IBKR unlock.
 
 ## Private data
 
@@ -58,7 +71,7 @@ Docker images and Git are not financial-data backups. Maintain encrypted, versio
 
 ## Change control
 
-Before a release or integration change, inspect `git status`, the full diff, staged diff, and recent history. Run the native checks, Docker check (when Docker is available), `compileall`, and whitespace validation (`git diff --check`). Never claim a check passed unless it ran.
+Before a release or integration change, inspect `git status`, the full diff, staged diff, and recent history. Run the native baseline & Phase 1 checks (`.venv/bin/python` for `[agents]` tests), Docker check (when Docker is available), `compileall`, and whitespace validation (`git diff --check`). Never claim a check passed unless it ran.
 
 ## Incident handling
 

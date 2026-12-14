@@ -1,6 +1,6 @@
 # Job 017 — Deterministic paper-trading controls
 
-Status: implemented and verified in `src/controls.py` with `tests/check_controls.py` (originally designed and audited in Taskboard job #17, 3/3 tasks APPROVED). Paper-execution adapter, state store, compliance implementation, and broker wiring remain unimplemented.
+Status: **Core controls implemented and verified** in `src/controls.py` with `tests/check_controls.py` (originally designed and audited in Taskboard job #17, 3/3 tasks APPROVED). **Phase 1 integration implemented on mocked data:** `src/controls.py` remains 100% import-free and is now wired into `deterministic_gate_node` (`src/graph_nodes.py`), alongside `evaluate_compliance` (`src/compliance.py`), the deterministic paper-execution stub `execute_paper_orders` (`src/paper_executor.py`), `human_approval_node` (`interrupt()` strict boolean validation), and the `SqliteSaver`-backed minimal (`src/graph_minimal.py`) and 5-agent committee (`src/agents.py`, `src/graph_committee.py`) workflows on synthetic fixtures (`src/fixtures.py`). Live IBKR `ib_async` broker execution, persistent SQLite audit ledger tables, live data connectors, and Finance Hermes / Telegram wiring remain **Proposed / unimplemented (Phase 2–4)**.
 
 ## Why this exists
 
@@ -65,10 +65,10 @@ All three are import-free, pure functions with no I/O.
 
 A passing check output alone did not decide any of these; the auditor traced the code against the spec each time.
 
-## Not done
+## Not done (Phase 2–4 Remaining)
 
-No state store, no compliance implementation, no LangGraph wiring, no paper-execution adapter, no broker adapter, no deployment. Only the three pure control functions (`src/controls.py`) and their synthetic check (`tests/check_controls.py`) exist at this point.
+Phase 1 has wired `src/controls.py` (`validate_proposal`, `check_risk_limits`, `route_decision`) into LangGraph (`src/graph_nodes.py`, `src/graph_minimal.py`, `src/graph_committee.py`), `src/compliance.py`, and the offline `src/paper_executor.py` stub with `SqliteSaver` checkpoints on synthetic data. Still unimplemented: live `AI_Finance_automation` / News / SEC / FRED connectors, live LLM provider adapter wiring, Finance Hermes Bot MCP/webhook/Telegram approval bridge, persistent SQLite audit/execution ledger tables beyond LangGraph checkpointing, and live/paper IBKR `ib_async` broker execution.
 
 ## Next step
 
-Wire `src/controls.py` as the mandatory deterministic risk/compliance gate node inside the LangGraph committee (`docs/TEAM_ROSTER.md`, `docs/ARCHITECTURE.md`) ahead of `interrupt()` human approval and the IBKR paper-execution adapter.
+Keep `src/controls.py` unchanged and 100% import-free as Phase 2–4 add live read-only connectors (`AI_Finance_automation`, IBKR Paper `readonly=true`, News/SEC/FRED), the Finance Hermes Bot Telegram approval bridge, and the `ib_async` paper-execution adapter replacing the Phase 1 stub.

@@ -2,11 +2,11 @@
 
 ## Purpose and scope
 
-Build a multi-agent AI fund and financial manager orchestrated with LangGraph, gated by deterministic Python risk/compliance controls (`src/controls.py`), integrated read-only with `AI_Finance_automation`, connected to IBKR (Paper + Read-Only first) and reliable cited news/market APIs, and wired to a dedicated Finance Hermes Bot on Telegram for final human decisions. Read `README.md` first and private `PLANNING.md` when available. Read the relevant documents under `docs/` (`TEAM_ROSTER.md`, `IBKR_SETUP.md`, `PRD.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, `OPERATIONS.md`, `SECURITY.md`, `DECISIONS.md`) before changing product scope, data handling, deployment, or security behavior. Missing private data must remain missing; do not infer balances or goals from examples.
+Build a multi-agent AI fund and financial manager orchestrated with LangGraph, gated by deterministic Python risk/compliance controls (`src/controls.py`), integrated read-only with `AI_Finance_automation`, connected to IBKR (Paper + Read-Only first) and reliable cited news/market APIs, and wired to a dedicated Finance Hermes Bot on Telegram for final human decisions. Read `README.md` first and private `PLANNING.md` when available. Read the relevant documents under `docs/` (`TEAM_ROSTER.md`, `IBKR_SETUP.md`, `API_SETUP.md`, `PRD.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, `OPERATIONS.md`, `SECURITY.md`, `DECISIONS.md`) before changing product scope, data handling, deployment, or security behavior. Missing private data must remain missing; do not infer balances or goals from examples.
 
 ## Documentation
 
-- Keep `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/OPERATIONS.md`, `docs/SECURITY.md`, `docs/DECISIONS.md`, `docs/TEAM_ROSTER.md`, and `docs/IBKR_SETUP.md` consistent with implementation.
+- Keep `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/OPERATIONS.md`, `docs/SECURITY.md`, `docs/DECISIONS.md`, `docs/TEAM_ROSTER.md`, `docs/IBKR_SETUP.md`, `docs/API_SETUP.md`, and `docs/HANDOFF.md` consistent with implementation.
 - Update documentation when a boundary, deployment command, data invariant, threat control, or scope decision changes.
 - Public documentation and fixtures must contain synthetic data only. Keep household facts in ignored `PLANNING.md`, private vaults, or source systems.
 - Mark proposed or unimplemented components explicitly; do not document future behavior as deployed behavior.
@@ -52,7 +52,7 @@ Copy only code justified by a concrete requirement; retain MIT copyright/license
 - Keep `src/portfolio_snapshot.py` and `src/controls.py` pure/import-free where designed (`src/controls.py` must remain 100% import-free). Scope LangGraph, IBKR, and MCP dependencies as optional extras in `pyproject.toml`.
 - Add a `ponytail:` comment for deliberate implementation ceilings and the condition requiring an upgrade.
 - Nontrivial logic must leave one small runnable check. Test meaningful invariants: ownership totals, repeat imports, malformed input, financial arithmetic, control-gate precedence, and LLM/API failure handling.
-- Run `PYTHONPATH=. python3 tests/check_portfolio_snapshot.py` and `PYTHONPATH=. python3 tests/check_controls.py` (or `docker compose run --rm fund-manager` when Docker is available). No lint or typecheck command is configured. Never report unrun tests as passing.
+- Run `PYTHONPATH=. python3 tests/check_portfolio_snapshot.py`, `PYTHONPATH=. python3 tests/check_controls.py`, and `PYTHONPATH=. python3 tests/check_phase1_guards.py` under bare `python3` (plus `PYTHONPATH=. .venv/bin/python tests/check_phase1_minimal.py` and `PYTHONPATH=. .venv/bin/python tests/check_phase1_committee.py` with `[agents]` extras installed, or `docker compose run --rm fund-manager` for baseline checks when Docker is available). No lint or typecheck command is configured. Never report unrun tests as passing.
 - Keep personal data in ignored `PLANNING.md`, `data/`, `reports/`, `.env`, or the private vault. Use synthetic test fixtures in Git.
 - Before commits inspect status, diff, staged diff, and recent history. Stage intended files explicitly. Commit/push only when requested; never force-push or alter Git configuration.
 - Use Obsidian MCP for the project journal when connected. Search existing notes before creating one; preserve historical content and label superseded directions.

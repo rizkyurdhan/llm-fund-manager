@@ -4,39 +4,43 @@ Multi-agent AI fund and financial management team orchestrated with LangGraph, p
 
 ## Status
 
-Phase 0 charter alignment complete. **Implemented today:** stdlib-only portfolio snapshot calculations (`src/portfolio_snapshot.py`), deterministic Job 017 paper-trading controls (`src/controls.py`), their synthetic checks (`tests/check_portfolio_snapshot.py`, `tests/check_controls.py`), Docker check packaging, and Phase 0 specs/scaffolding (`docs/TEAM_ROSTER.md`, `docs/IBKR_SETUP.md`, `pyproject.toml`, `.env.example`). **Proposed / unimplemented:** LangGraph agent committee, SQLite checkpointer/audit store, `AI_Finance_automation` read connector, IBKR `ib_async` adapter, News/Market API tools, Finance Hermes MCP/webhook loop, and paper/live execution. Household records belong in private `AI_Finance_automation` systems, Obsidian, and ignored local files, never in this public repository.
+Phase 1 (Minimal LangGraph Core & Mocked 5-Agent Committee) complete on synthetic data. **Implemented today:** stdlib-only portfolio snapshot calculations (`src/portfolio_snapshot.py`), pure import-free Job 017 paper-trading controls (`src/controls.py`), Phase 1 typed state schemas and validation helpers (`src/schemas.py`), pluggable LLM client interface with offline mock/redaction/citation validation (`src/llm.py`), deterministic compliance and paper-execution stubs (`src/compliance.py`, `src/paper_executor.py`), synthetic offline fixtures (`src/fixtures.py`), minimal vertical slice (`src/graph_nodes.py`, `src/graph_minimal.py`) and 5-agent committee (`src/agents.py`, `src/graph_committee.py`) LangGraph `StateGraph` workflows backed by `langgraph-checkpoint-sqlite` (`SqliteSaver`), their verification checks (`tests/check_portfolio_snapshot.py`, `tests/check_controls.py`, `tests/check_phase1_guards.py`, `tests/check_phase1_minimal.py`, `tests/check_phase1_committee.py`), Docker baseline-check packaging, and project specs (`docs/TEAM_ROSTER.md`, `docs/IBKR_SETUP.md`, `pyproject.toml`, `.env.example`). **Proposed / unimplemented:** live `AI_Finance_automation` read connector, live News/SEC/FRED API clients, live LLM provider adapter wiring beyond the pluggable `LLMClient` interface, IBKR `ib_async` Gateway paper/live execution adapter, Finance Hermes Bot MCP/webhook/Telegram loop, and SQLite audit/ledger tables beyond LangGraph checkpointing. Household records belong in private `AI_Finance_automation` systems, Obsidian, and ignored local files, never in this public repository.
 
-## Proposed architecture
+## Architecture (Phase 1 Implemented on Mocked Data; Phase 2–4 Proposed)
 
 ```text
                         ┌────────────────────────────────────┐
                         │     YOU (Final Decision Maker)     │
-                        │              Telegram              │
+                        │     Telegram / CLI (Proposed)      │
                         └─────────────────▲──────────────────┘
                                           │ Approve / Reject / Q&A
                         ┌─────────────────▼──────────────────┐
                         │   Dedicated Finance Hermes Bot     │
-                        │   (Telegram Bot + Webhook + MCP)   │
+                        │  (Telegram + Webhook + MCP — P3)   │
                         └─────────────────▲──────────────────┘
                                           │ Proposals, Briefings, Decisions
 ┌─────────────────────────────────────────▼──────────────────────────────────────────┐
-│                        llm-fund-manager (LangGraph Runtime)                        │
+│                  llm-fund-manager (LangGraph Runtime — Phase 1)                    │
 │                                                                                    │
-│  1. READ-ONLY INPUTS (Proposed)                                                    │
+│  1. READ-ONLY INPUTS (Phase 1: src/fixtures.py; Phase 2 Live: Proposed)            │
 │     • AI_Finance_automation  -> household cash, ERPNext balances, non-IBKR assets  │
 │     • IBKR API (ib_async)    -> paper/live positions, buying power, quotes         │
 │     • Reliable News/Info API -> ticker news, SEC EDGAR filings, FRED macro/FX      │
 │                                                                                    │
-│  2. AGENT COMMITTEE (LangGraph StateGraph — Proposed)                              │
-│     • Household CFO + Macro/News + Fundamental -> Skeptic -> Portfolio Manager     │
+│  2. AGENT COMMITTEE (Implemented on Mocked Data / Pluggable LLMClient)             │
+│     • Minimal slice (src/graph_minimal.py): research_and_propose                   │
+│     • 5-agent committee (src/agents.py, src/graph_committee.py):                   │
+│       Household CFO + Macro/News + Fundamental -> Skeptic -> Portfolio Manager     │
 │                                                                                    │
-│  3. DETERMINISTIC GATE & HUMAN INTERRUPT                                           │
+│  3. DETERMINISTIC GATE & HUMAN INTERRUPT (Implemented — Phase 1)                   │
 │     • src/controls.py (validate_proposal -> check_risk_limits -> route_decision)   │
-│     • LangGraph SQLite checkpointer pauses at interrupt() for Telegram decision    │
+│     • src/compliance.py (evaluate_compliance) + bounded max-1 revision in gate     │
+│     • LangGraph SqliteSaver checkpointer pauses at interrupt() for human decision  │
 │                                                                                    │
-│  4. AUTHORIZED EXECUTION & AUDIT LOG (Proposed)                                    │
-│     • Resumes ONLY on explicit boolean human_approved=True                         │
-│     • IBKR Paper execution first; live IBKR locked until explicitly unlocked       │
+│  4. PAPER STUB & LIVE BROKER EXECUTION (Stub Implemented; IBKR & Ledger Proposed)  │
+│     • Resumes ONLY on strict boolean human_approved=True                           │
+│     • Phase 1: deterministic paper stub (src/paper_executor.py)                    │
+│     • Phase 4 (Proposed): IBKR Paper execution -> Live IBKR + SQLite audit ledger  │
 └────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -47,22 +51,32 @@ Phase 0 charter alignment complete. **Implemented today:** stdlib-only portfolio
 
 ## Phased roadmap
 
-- **Phase 0 (Current):** Charter reset, `docs/TEAM_ROSTER.md`, `docs/IBKR_SETUP.md`, `pyproject.toml`, `.env.example`, and passing baseline checks.
-- **Phase 1:** LangGraph committee `StateGraph` with SQLite checkpointer, `src/controls.py` gate node, and `interrupt()` pause/resume on mocked inputs.
-- **Phase 2:** Live read-only connectors for News/Market APIs (SEC EDGAR, FRED, Finnhub/FMP), IBKR Gateway Paper (`127.0.0.1:4002`, `readonly=true`), and `AI_Finance_automation` exports/ERPNext read-only.
-- **Phase 3:** `llm-fund-manager` MCP server + signed webhook connected to a dedicated Finance Hermes Bot on Telegram for interactive Q&A and approve/reject decisions.
-- **Phase 4:** Idempotent IBKR Paper execution and full audit trail, followed by explicit gating criteria before any live IBKR unlock.
+- **Phase 0 (Complete):** Charter reset, `docs/TEAM_ROSTER.md`, `docs/IBKR_SETUP.md`, `pyproject.toml`, `.env.example`, and passing baseline checks.
+- **Phase 1 (Complete on Mocked Data):** Minimal vertical slice (`src/graph_minimal.py`) and 5-agent committee (`src/agents.py`, `src/graph_committee.py`) `StateGraph` workflows with `langgraph-checkpoint-sqlite` (`SqliteSaver`), pluggable `LLMClient` (`src/llm.py`), deterministic `src/controls.py` + `src/compliance.py` gate (`src/graph_nodes.py`), `interrupt()` pause/resume, and deterministic paper stub (`src/paper_executor.py`) on synthetic fixtures (`src/fixtures.py`).
+- **Phase 2 (Proposed):** Live read-only connectors for News/Market APIs (SEC EDGAR, FRED, Finnhub/FMP), IBKR Gateway Paper (`127.0.0.1:4002`, `readonly=true`), `AI_Finance_automation` exports/ERPNext read-only, and live LLM provider adapter wiring.
+- **Phase 3 (Proposed):** `llm-fund-manager` MCP server + signed webhook connected to a dedicated Finance Hermes Bot on Telegram for interactive Q&A and approve/reject decisions.
+- **Phase 4 (Proposed):** Idempotent IBKR Paper execution (`ib_async`) and persistent SQLite audit/ledger tables, followed by explicit gating criteria before any live IBKR unlock.
 
 ## Verification and deployment
 
-Run the implemented deterministic checks locally:
+Run the zero-dependency baseline and Phase 1 guard checks with standard Python:
 
 ```bash
 PYTHONPATH=. python3 tests/check_portfolio_snapshot.py
 PYTHONPATH=. python3 tests/check_controls.py
+PYTHONPATH=. python3 tests/check_phase1_guards.py
 ```
 
-Or run both checks in Docker (requires local `docker`):
+Provision the local `.venv/` with optional `[agents]` dependencies (`langgraph`, `langgraph-checkpoint-sqlite`, `langchain-core`) and run the Phase 1 LangGraph end-to-end checks:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[agents]"
+PYTHONPATH=. .venv/bin/python tests/check_phase1_minimal.py
+PYTHONPATH=. .venv/bin/python tests/check_phase1_committee.py
+```
+
+Or run the zero-dependency baseline checks in Docker (requires local `docker`; the container currently runs `check_portfolio_snapshot.py` and `check_controls.py` only):
 
 ```bash
 mkdir -p data reports
@@ -98,9 +112,10 @@ Inspected on 2026-09-17: upstream commit [`fc1bf250ead209ae5f02c39c3d0062c4bb554
 ## Documentation
 
 - [AGENTS.md](AGENTS.md): working rules for coding agents.
-- [Handoff](docs/HANDOFF.md): Phase 0 status, locked boundaries, open decisions, and Phase 1 starting guide.
-- [Team roster](docs/TEAM_ROSTER.md): proposed LangGraph committee roles, data inputs, and failure semantics.
+- [Handoff](docs/HANDOFF.md): Phase 1 completion status, locked boundaries, open Phase 2–4 decisions, and verification guide.
+- [Team roster](docs/TEAM_ROSTER.md): 5-agent LangGraph committee roles (implemented on mocked data), data inputs, and failure semantics.
 - [IBKR setup](docs/IBKR_SETUP.md): IB Gateway Paper + Read-Only configuration and `ib_async` test snippet.
+- [API setup](docs/API_SETUP.md): step-by-step Phase 2 API key and `.env` configuration guide.
 - [PRD](docs/PRD.md): product goals, scope, phased milestones, and requirements.
 - [Architecture](docs/ARCHITECTURE.md): components, data flow, trust boundaries, and ceilings.
 - [Data model](docs/DATA_MODEL.md): entities, provenance, committee/execution records, and invariants.

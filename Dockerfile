@@ -9,4 +9,4 @@ COPY src/ ./src/
 COPY tests/ ./tests/
 USER 1000:1000
 
-CMD ["python", "tests/check_portfolio_snapshot.py"]
+CMD ["sh", "-c", "python tests/check_portfolio_snapshot.py && python tests/check_controls.py"]
